@@ -2838,14 +2838,14 @@ app.post('/api/chat/stream', requireAuth, async (req: AuthRequest, res) => {
   const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0, 6) : [];
   const tool: ToolId = (body.tool as ToolId) || 'chat';
   const userPlanForChat = await getOrCreateUserPlan(dbUser.id);
-  const modelCfg =
+  let modelCfg =
     typeof body.model === 'string' && body.model.trim()
       ? resolveUniversalModel(body.model)
       : resolveUniversalModelForFeatures(
           dbUser.preferences?.defaultModel,
           userPlanForChat.allowedFeatures
         );
-  const model = modelCfg.id;
+  let model = modelCfg.id;
 
   if (
     !rawMessage &&
@@ -3278,6 +3278,11 @@ app.post('/api/chat/stream', requireAuth, async (req: AuthRequest, res) => {
       })),
       projectName: convRecord.projectName || undefined,
     });
+
+    if (intelligencePlan.modelDecision.selectedModel) {
+      modelCfg = intelligencePlan.modelDecision.selectedModel;
+      model = modelCfg.id;
+    }
 
     const systemInstruction = buildOrchestratedSystemInstruction({
       baseParams: {

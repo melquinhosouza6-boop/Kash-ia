@@ -7,6 +7,7 @@ import {
   type AiProviderId,
 } from './aiProviders.ts';
 import { resolveChromeHeadlessPath } from './kashToolsEngine.ts';
+import { getKashModelStatusSnapshot } from './kashModelClient.ts';
 import type { FeatureKey } from './platformPlans.ts';
 
 export const KASH_PLATFORM_VERSION = '2.5.0';
@@ -60,9 +61,13 @@ export interface KashPlatformOverview {
   };
   kashModel: {
     officialName: 'KASH Model';
+    baseModel: string;
+    activeVersion: string;
     configured: boolean;
     endpointConfigured: boolean;
-    status: 'not_configured' | 'online' | 'offline';
+    status: 'not_configured' | 'online' | 'hibernating' | 'offline' | 'auth_error';
+    latencyMs: number | null;
+    originDisclosure: string;
     note: string;
   };
   providers: KashProviderDescriptor[];
@@ -276,17 +281,21 @@ export function getPlatformProvidersSnapshot(): KashProviderDescriptor[] {
     };
   });
 
-  const kashModelEndpoint = (process.env.KASH_MODEL_ENDPOINT || '').trim();
+  const kashSnap = getKashModelStatusSnapshot();
   list.unshift({
     id: 'kash_model',
-    label: 'KASH Model (Próprio)',
+    label: `KASH Model (${kashSnap.activeVersion})`,
     kind: 'custom_model',
-    configured: Boolean(kashModelEndpoint),
-    status: kashModelEndpoint ? 'healthy' : 'not_configured',
+    configured: kashSnap.configured,
+    status: !kashSnap.configured
+      ? 'not_configured'
+      : kashSnap.status === 'online'
+      ? 'healthy'
+      : kashSnap.status === 'auth_error'
+      ? 'auth_invalid'
+      : 'error',
     cooldownSecondsRemaining: 0,
-    note: kashModelEndpoint
-      ? 'Endpoint modular do KASH Model configurado.'
-      : 'Aguardando treinamento e conexão modular (Fases 4–8).',
+    note: kashSnap.note,
   });
 
   return list;
@@ -298,7 +307,7 @@ export async function buildKashPlatformOverview(
   const models = getModelsWithAvailability(allowedFeatures);
   const tools = await getModularToolCatalog(allowedFeatures);
   const providers = getPlatformProvidersSnapshot();
-  const kashEndpoint = (process.env.KASH_MODEL_ENDPOINT || '').trim();
+  const kashSnap = getKashModelStatusSnapshot();
 
   const byCategory: Record<'geral' | 'raciocinio' | 'programacao' | 'multimodal', number> = {
     geral: 0,
@@ -331,12 +340,14 @@ export async function buildKashPlatformOverview(
     },
     kashModel: {
       officialName: 'KASH Model',
-      configured: Boolean(kashEndpoint),
-      endpointConfigured: Boolean(kashEndpoint),
-      status: kashEndpoint ? 'online' : 'not_configured',
-      note: kashEndpoint
-        ? 'Conectado via endpoint gratuito configurável.'
-        : 'Treinamento e conector modular previstos nas Fases 4 a 8 (orçamento R$ 0).',
+      baseModel: kashSnap.baseModel,
+      activeVersion: kashSnap.activeVersion,
+      configured: kashSnap.configured,
+      endpointConfigured: kashSnap.endpointConfigured,
+      status: kashSnap.status,
+      latencyMs: kashSnap.latencyMs,
+      originDisclosure: kashSnap.originDisclosure,
+      note: kashSnap.note,
     },
     providers,
     modelsSummary: {
@@ -348,6 +359,8 @@ export async function buildKashPlatformOverview(
     endpoints: [
       { method: 'GET', path: '/api/v1/health', authRequired: false, purpose: 'Saúde da API própria KASH v1' },
       { method: 'GET', path: '/api/v1/platform/overview', authRequired: true, purpose: 'Manifesto da plataforma, hardware, provedores e ferramentas' },
+      { method: 'GET', path: '/api/v1/kash-model', authRequired: true, purpose: 'Status ao vivo, versões e registro de experimentos do KASH Model' },
+      { method: 'POST', path: '/api/v1/kash-model/probe', authRequired: true, purpose: 'Verificação ativa de disponibilidade e hibernação do KASH Model' },
       { method: 'POST', path: '/api/v1/intelligence/plan', authRequired: true, purpose: 'Interpretação de intenção, seleção de ferramentas, memória e roteamento pelo KASH Intelligence Engine' },
       { method: 'GET', path: '/api/v1/models', authRequired: true, purpose: 'Catálogo de modelos categorizados e disponibilidade real' },
       { method: 'GET', path: '/api/v1/providers/health', authRequired: true, purpose: 'Diagnóstico ao vivo dos provedores' },

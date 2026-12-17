@@ -30,9 +30,16 @@ import {
   type FeatureKey,
   type PlanId,
 } from './platformPlans.ts';
+import {
+  getKashModelEndpointRaw,
+  getKashModelStatusSnapshot,
+  probeKashModelHealth,
+  streamKashModelCompletion,
+} from './kashModelClient.ts';
 
 export type AiProviderId =
   | 'gemini'
+  | 'kash_model'
   | 'openai'
   | 'anthropic'
   | 'groq'
@@ -100,6 +107,7 @@ let fallbackRotationCursor = 0;
 
 function getProviderRawKey(provider: AiProviderId): string {
   if (provider === 'gemini') return sanitizeApiKey(process.env.GEMINI_API_KEY);
+  if (provider === 'kash_model') return getKashModelEndpointRaw();
   if (provider === 'openai') return sanitizeApiKey(process.env.OPENAI_API_KEY);
   if (provider === 'anthropic') return sanitizeApiKey(process.env.ANTHROPIC_API_KEY);
   if (provider === 'groq') return sanitizeApiKey(process.env.GROQ_API_KEY);
@@ -385,13 +393,29 @@ export function getProviderHealthSnapshot(): Record<
   AiProviderId,
   { configured: boolean; status: ProviderHealthStatus; cooldownSecondsRemaining: number }
 > {
-  const all: AiProviderId[] = ['gemini', 'anthropic', 'openai', 'groq', 'openrouter', 'cohere'];
+  const all: AiProviderId[] = ['gemini', 'kash_model', 'anthropic', 'openai', 'groq', 'openrouter', 'cohere'];
   const out = {} as Record<
     AiProviderId,
     { configured: boolean; status: ProviderHealthStatus; cooldownSecondsRemaining: number }
   >;
   const now = Date.now();
   for (const p of all) {
+    if (p === 'kash_model') {
+      const kashSnap = getKashModelStatusSnapshot();
+      out[p] = {
+        configured: kashSnap.configured,
+        status:
+          kashSnap.status === 'online'
+            ? 'healthy'
+            : kashSnap.status === 'auth_error'
+            ? 'auth_invalid'
+            : kashSnap.status === 'hibernating' || kashSnap.status === 'offline'
+            ? 'error'
+            : 'healthy',
+        cooldownSecondsRemaining: 0,
+      };
+      continue;
+    }
     const configured = isProviderConfigured(p);
     const rec = getProviderHealth(p);
     out[p] = {
@@ -468,9 +492,13 @@ export function triggerProviderAvailabilityProbe(force = false): void {
   }
   lastBackgroundProbeAt = now;
   const all: AiProviderId[] = ['gemini', 'anthropic', 'openai', 'groq', 'openrouter', 'cohere'];
-  probeInFlight = Promise.allSettled(
-    all.filter((p) => isProviderConfigured(p)).map((p) => probeSingleProvider(p))
-  )
+  const jobs: Array<Promise<unknown>> = all
+    .filter((p) => isProviderConfigured(p))
+    .map((p) => probeSingleProvider(p));
+  if (getKashModelEndpointRaw()) {
+    jobs.push(probeKashModelHealth(force));
+  }
+  probeInFlight = Promise.allSettled(jobs)
     .then(() => undefined)
     .finally(() => {
       probeInFlight = null;
@@ -481,12 +509,15 @@ export function getModelsWithAvailability(
   allowedFeatures?: FeatureKey[]
 ): ProviderModelDefinition[] {
   triggerProviderAvailabilityProbe(false);
+  const kashSnapshot = getKashModelStatusSnapshot();
   const allProviders: AiProviderId[] = ['gemini', 'groq', 'openrouter', 'openai', 'anthropic', 'cohere'];
   const configuredModels = UNIVERSAL_MODELS.filter((m) => {
     if (allowedFeatures) {
       const reqFeature = getModelRequiredFeature(m.id);
       if (reqFeature && !allowedFeatures.includes(reqFeature)) return false;
     }
+    // Always expose KASH Model in selector so users see real version & live status (online / hibernating / unavailable)
+    if (m.provider === 'kash_model') return true;
     const configured = isProviderConfigured(m.provider);
     const health = configured ? getProviderHealth(m.provider) : null;
     return configured && health?.status !== 'auth_invalid';
@@ -507,6 +538,24 @@ export function getModelsWithAvailability(
 
   return pool.map((m) => {
     const reqFeature = getModelRequiredFeature(m.id);
+
+    if (m.provider === 'kash_model') {
+      const availabilityStatus: ModelAvailabilityStatus =
+        kashSnapshot.status === 'online'
+          ? 'disponivel'
+          : kashSnapshot.status === 'hibernating'
+          ? 'limite_temporario'
+          : 'indisponivel';
+      return {
+        ...m,
+        apiModel: kashSnapshot.activeVersion,
+        version: `${kashSnapshot.activeVersion} · ${kashSnapshot.baseModel}`,
+        available: kashSnapshot.available,
+        availabilityStatus,
+        requiredPlan: reqFeature ? requiredPlanForFeature(reqFeature) : ('free' as PlanId),
+      };
+    }
+
     const configured = isProviderConfigured(m.provider);
     const providerHealth = configured ? getProviderHealth(m.provider) : null;
     const candidateHealth = configured
@@ -531,10 +580,28 @@ export function getModelsWithAvailability(
 export function resolveUniversalModel(requested?: string): ProviderModelDefinition {
   const mappedId = requested ? LEGACY_MODEL_ALIASES[requested] || requested : undefined;
   const candidate = UNIVERSAL_MODELS.find((m) => m.id === mappedId) ?? UNIVERSAL_MODELS[0];
+  if (candidate.provider === 'kash_model') {
+    const kashSnap = getKashModelStatusSnapshot();
+    if (kashSnap.available) {
+      return candidate;
+    }
+    const fallbackOnline = UNIVERSAL_MODELS.find(
+      (m) => m.provider !== 'kash_model' && isProviderConfigured(m.provider)
+    );
+    if (fallbackOnline) {
+      return fallbackOnline;
+    }
+  }
   if (isProviderConfigured(candidate.provider)) {
     return candidate;
   }
-  return UNIVERSAL_MODELS.find((m) => isProviderConfigured(m.provider)) ?? UNIVERSAL_MODELS[0];
+  return (
+    UNIVERSAL_MODELS.find(
+      (m) => m.provider !== 'kash_model' && isProviderConfigured(m.provider)
+    ) ??
+    UNIVERSAL_MODELS.find((m) => isProviderConfigured(m.provider)) ??
+    UNIVERSAL_MODELS[0]
+  );
 }
 
 export function resolveUniversalModelForFeatures(
@@ -1930,6 +1997,22 @@ async function executeProviderAttempt(params: {
     }
   }
 
+  if (provider === 'kash_model') {
+    const messages = formatOpenAICompatibleMessages({
+      systemInstruction: params.systemInstruction,
+      history: params.history,
+      allowImages: false,
+      mergeConsecutiveRoles: false,
+    });
+    const out = await streamKashModelCompletion({
+      modelVersion: params.apiModel,
+      messages,
+      onChunk: params.onChunk,
+      signal: params.signal,
+    });
+    return { fullText: out.fullText, providerUsed: out.modelUsed };
+  }
+
   // Gemini provider
   const key = getProviderRawKey('gemini');
   if (!key) {
@@ -1995,13 +2078,21 @@ function buildFailoverPlan(
   }
 
   // 1. User-selected primary model (+ sibling Gemini models when primary is Gemini)
-  pushUnique({
-    provider: modelCfg.provider,
-    apiModel: modelCfg.apiModel,
-    thinkingLevel: primaryThinking,
-    isPrimary: true,
-    supportsMultimodal: modelCfg.supportsMultimodal,
-  });
+  const kashSnap = modelCfg.provider === 'kash_model' ? getKashModelStatusSnapshot() : null;
+  const allowKashPrimary =
+    modelCfg.provider !== 'kash_model' ||
+    Boolean(kashSnap?.available) ||
+    (Boolean(kashSnap?.configured) && kashSnap?.lastCheckedAt === null);
+
+  if (allowKashPrimary) {
+    pushUnique({
+      provider: modelCfg.provider,
+      apiModel: modelCfg.apiModel,
+      thinkingLevel: primaryThinking,
+      isPrimary: true,
+      supportsMultimodal: modelCfg.supportsMultimodal,
+    });
+  }
 
   if (modelCfg.provider === 'gemini') {
     if (modelCfg.apiModel !== 'gemini-4-hydrogen') {
@@ -2097,6 +2188,8 @@ function buildFailoverPlan(
         ];
       case 'openai':
         return [{ provider: 'openai', apiModel: 'gpt-4o-mini', supportsMultimodal: true }];
+      case 'kash_model':
+        return [];
     }
   };
 
@@ -2179,6 +2272,15 @@ export async function runUniversalChatWithTools(params: {
       };
     }
     const attempt = plan[i];
+    if (attempt.provider === 'kash_model') {
+      const snapBeforeCall =
+        getKashModelStatusSnapshot().lastCheckedAt === null
+          ? await probeKashModelHealth(false).then(() => getKashModelStatusSnapshot())
+          : getKashModelStatusSnapshot();
+      if (!snapBeforeCall.available && i < plan.length - 1) {
+        continue;
+      }
+    }
     let emittedInAttempt = false;
     let attemptText = '';
 

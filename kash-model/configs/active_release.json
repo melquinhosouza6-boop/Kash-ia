@@ -1,0 +1,8 @@
+{
+  "model_name": "KASH Model",
+  "active_version": null,
+  "base_model": "Qwen/Qwen3-4B",
+  "status": "not_yet_trained_or_released",
+  "origin_disclosure": "Adaptado via QLoRA sobre Qwen/Qwen3-4B. Não treinado do zero.",
+  "evaluation": null
+}

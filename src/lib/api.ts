@@ -916,6 +916,34 @@ export async function fetchToolsCatalogV1(): Promise<{
   return apiFetch('/api/v1/tools');
 }
 
+export async function fetchKashModelStatusV1(): Promise<{
+  ok: boolean;
+  apiVersion: string;
+  kashModel: KashPlatformOverview['kashModel'] & {
+    available: boolean;
+    endpointOrigin: string;
+    lastCheckedAt: number | null;
+    lastError: string;
+    baselineEvaluation: Record<string, unknown> | null;
+    registeredRuns: Array<Record<string, unknown>>;
+  };
+}> {
+  return apiFetch('/api/v1/kash-model');
+}
+
+export async function probeKashModelV1(): Promise<{
+  ok: boolean;
+  apiVersion: string;
+  kashModel: KashPlatformOverview['kashModel'] & {
+    available: boolean;
+    endpointOrigin: string;
+    lastCheckedAt: number | null;
+    lastError: string;
+  };
+}> {
+  return apiFetch('/api/v1/kash-model/probe', { method: 'POST' });
+}
+
 export async function compactUserStorage(): Promise<{
   ok: boolean;
   migratedFiles: number;

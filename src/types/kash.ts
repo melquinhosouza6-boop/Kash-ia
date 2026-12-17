@@ -145,9 +145,13 @@ export interface KashPlatformOverview {
   };
   kashModel: {
     officialName: string;
+    baseModel: string;
+    activeVersion: string;
     configured: boolean;
     endpointConfigured: boolean;
-    status: string;
+    status: 'not_configured' | 'online' | 'hibernating' | 'offline' | 'auth_error';
+    latencyMs: number | null;
+    originDisclosure: string;
     note: string;
   };
   providers: Array<{
@@ -627,7 +631,7 @@ export type ModelAvailabilityStatus = 'disponivel' | 'limite_temporario' | 'indi
 
 export interface ModelDefinition {
   id: string;
-  provider?: 'gemini' | 'openai' | 'anthropic' | 'groq' | 'openrouter' | 'cohere';
+  provider?: 'gemini' | 'kash_model' | 'openai' | 'anthropic' | 'groq' | 'openrouter' | 'cohere';
   providerLabel?: string;
   version?: string;
   category?: ModelCategory;

@@ -10,6 +10,7 @@ import {
   formatGeminiError,
   resolveEffectiveThinkingLevel,
 } from './gemini.ts';
+import { getKashModelStatusSnapshot } from './kashModelClient.ts';
 import type { FeatureKey } from './platformPlans.ts';
 
 export type KashIntentType =
@@ -327,8 +328,8 @@ export function coordinateModelSelection(params: {
 }): KashModelCoordinationDecision {
   const catalog = getModelsWithAvailability(params.allowedFeatures);
   const requested = (params.requestedModel || '').trim();
-  const kashModelEndpoint = (process.env.KASH_MODEL_ENDPOINT || '').trim();
-  const kashModelConfigured = Boolean(kashModelEndpoint);
+  const kashSnap = getKashModelStatusSnapshot();
+  const kashModelConfigured = kashSnap.configured;
 
   let selectedModel = resolveUniversalModelForFeatures(
     requested || undefined,
@@ -337,6 +338,20 @@ export function coordinateModelSelection(params: {
   let reason = requested
     ? `Modelo selecionado pelo usuário (${selectedModel.label}).`
     : `Modelo padrão da plataforma (${selectedModel.label}).`;
+
+  if (requested === 'kash-model-v0.1') {
+    const kashEntry = catalog.find((m) => m.id === 'kash-model-v0.1');
+    if (kashEntry && kashSnap.available) {
+      selectedModel = kashEntry;
+      reason = `KASH Model ativo selecionado (${kashSnap.activeVersion} · base ${kashSnap.baseModel}).`;
+    } else {
+      const replacement =
+        catalog.find((m) => m.id !== 'kash-model-v0.1' && m.available !== false) ||
+        selectedModel;
+      selectedModel = replacement;
+      reason = `KASH Model (${kashSnap.activeVersion}) está ${kashSnap.status}; coordenado com segurança para ${replacement.label}.`;
+    }
+  }
 
   // Auto-adapt when no specific model was forced or requested model is unavailable
   const catalogMatch = catalog.find((m) => m.id === selectedModel.id);
@@ -384,7 +399,7 @@ export function coordinateModelSelection(params: {
   return {
     requestedModelId: requested || selectedModel.id,
     selectedModel,
-    providerKind: 'external_provider',
+    providerKind: selectedModel.provider === 'kash_model' ? 'kash_model' : 'external_provider',
     kashModelConfigured,
     reason,
     fallbackChainHint,

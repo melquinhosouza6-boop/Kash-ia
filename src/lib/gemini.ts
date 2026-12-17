@@ -29,7 +29,7 @@ export const mediaBetaAi = v1BetaAi;
 export interface ModelDefinition {
   id: string;
   apiModel: string;
-  provider?: 'gemini' | 'openai' | 'anthropic' | 'groq' | 'openrouter' | 'cohere';
+  provider?: 'gemini' | 'kash_model' | 'openai' | 'anthropic' | 'groq' | 'openrouter' | 'cohere';
   providerLabel: string;
   version: string;
   category: ModelCategory;
@@ -234,6 +234,19 @@ export const AVAILABLE_MODELS: ModelDefinition[] = [
     supportsSearch: false,
     supportsMultimodal: true,
     tier: 'rapido',
+  },
+  {
+    id: 'kash-model-v0.1',
+    apiModel: 'kash-model-v0.1.0',
+    provider: 'kash_model',
+    providerLabel: 'KASH Model (Próprio)',
+    version: 'kash-model-v0.1.0 · Qwen3-4B QLoRA',
+    category: 'geral',
+    label: 'KASH Model v0.1',
+    description: 'Modelo próprio da KASH IA adaptado com QLoRA sobre Qwen/Qwen3-4B. Ativo quando o servidor gratuito KASH_MODEL_ENDPOINT estiver online.',
+    supportsSearch: false,
+    supportsMultimodal: false,
+    tier: 'padrao',
   },
 ];
 
@@ -832,6 +845,7 @@ const PROVIDER_LABELS: Record<
   string,
   { label: string; envVar: string }
 > = {
+  KASH_MODEL: { label: 'KASH Model', envVar: 'KASH_MODEL_ENDPOINT' },
   COHERE: { label: 'Cohere', envVar: 'COHERE_API_KEY' },
   OPENAI: { label: 'OpenAI', envVar: 'OPENAI_API_KEY' },
   ANTHROPIC: { label: 'Anthropic', envVar: 'ANTHROPIC_API_KEY' },
@@ -846,7 +860,7 @@ function detectExternalProvider(text: string): {
   httpStatus?: number;
 } {
   const httpMatch = text.match(
-    /\b(COHERE|OPENAI|ANTHROPIC|GROQ|OPENROUTER)\s+(?:HTTP\s+(\d{3})|ERROR)\b/i
+    /\b(KASH_MODEL|COHERE|OPENAI|ANTHROPIC|GROQ|OPENROUTER)\s+(?:HTTP\s+(\d{3})|ERROR)\b/i
   );
   if (httpMatch) {
     const providerKey = httpMatch[1].toUpperCase();

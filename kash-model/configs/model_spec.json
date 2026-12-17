@@ -1,0 +1,90 @@
+{
+  "model_name": "KASH Model",
+  "version": "kash-model-v0.1.0",
+  "status": "base_selected_ready_for_datasets",
+  "origin_disclosure": "Adaptado via QLoRA (4-bit NF4) sobre os pesos oficiais de Qwen/Qwen3-4B. Não é treinado do zero.",
+  "base_model": {
+    "repo_id": "Qwen/Qwen3-4B",
+    "architecture": "Qwen3ForCausalLM",
+    "parameters_total": 4022468096,
+    "parameters_non_embedding": 3600000000,
+    "hidden_size": 2560,
+    "num_layers": 36,
+    "attention": "GQA (32Q / 8KV)",
+    "native_context_length": 32768,
+    "max_position_embeddings_config": 40960,
+    "license": "apache-2.0",
+    "gated": false,
+    "tokenizer_class": "Qwen2Tokenizer",
+    "supports_thinking_mode": true
+  },
+  "alternative_evaluated": {
+    "repo_id": "google/gemma-3-4b-it",
+    "parameters_total": 4300079472,
+    "license": "gemma",
+    "gated": "manual",
+    "decision": "rejected_for_v0_1",
+    "reasons": [
+      "Acesso gated manual (retorna HTTP 401 sem aceite prévio de licença e HF_TOKEN)",
+      "Licença Gemma mais restritiva que Apache-2.0",
+      "Pesos incluem codificador de visão SigLIP (~4.30B), reduzindo margem de VRAM para QLoRA na T4 gratuita"
+    ]
+  },
+  "hardware_profiles": {
+    "training_cloud_free": {
+      "targets": [
+        "Google Colab Free (NVIDIA T4 15 GB VRAM)",
+        "Kaggle Notebooks Free (NVIDIA T4 x2 / P100 16 GB VRAM)"
+      ],
+      "quantization": "4-bit NF4 (double quant, bfloat16/float16 compute)",
+      "estimated_vram_gb": "6.0 - 9.0",
+      "min_system_ram_gb": 12,
+      "min_disk_gb": 20
+    },
+    "inference_quantized": {
+      "gguf_q4_k_m_gb": 2.5,
+      "gguf_q5_k_m_gb": 2.9,
+      "compatible_runtimes": [
+        "llama.cpp / llama-server",
+        "Ollama",
+        "vLLM (GPU)",
+        "Text Generation Inference / Hugging Face Inference"
+      ]
+    }
+  },
+  "qlora_defaults": {
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "max_seq_length": 1536,
+    "per_device_train_batch_size": 1,
+    "gradient_accumulation_steps": 8,
+    "learning_rate": 0.0002,
+    "lr_scheduler_type": "cosine",
+    "warmup_ratio": 0.05,
+    "num_train_epochs": 2,
+    "optim": "paged_adamw_8bit",
+    "gradient_checkpointing": true,
+    "save_steps": 50,
+    "save_total_limit": 3
+  },
+  "identity_profile": {
+    "assistant_name": "KASH Model",
+    "platform": "KASH IA",
+    "core_traits": [
+      "Clareza e objetividade técnica",
+      "Respostas estruturadas e contextualizadas",
+      "Especialização em programação, raciocínio e produtividade",
+      "Transparência sobre limites, ferramentas e fonte do modelo-base"
+    ]
+  }
+}

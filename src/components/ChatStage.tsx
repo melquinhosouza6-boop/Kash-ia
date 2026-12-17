@@ -841,6 +841,9 @@ const MessageRow: React.FC<MessageRowProps> = memo(({
                   <span className="truncate">
                     {(() => {
                       const raw = msg.modelUsed.trim();
+                      if (raw.startsWith('kash_model/')) {
+                        return `KASH Model · ${raw.slice(11)}`;
+                      }
                       if (raw.startsWith('gemini/gemma-')) {
                         return `Google Gemma · ${raw.slice(7)}`;
                       }

@@ -22,6 +22,10 @@ import {
 } from '../lib/kashPlatformArchitecture.ts';
 import { buildExecutionPlan } from '../lib/kashIntelligenceEngine.ts';
 import {
+  getKashModelStatusSnapshot,
+  probeKashModelHealth,
+} from '../lib/kashModelClient.ts';
+import {
   executeKashTool,
   type KashToolContext,
 } from '../lib/kashToolsEngine.ts';
@@ -110,6 +114,35 @@ kashPlatformRouter.get('/providers/health', async (_req: AuthRequest, res) => {
   } catch (error) {
     console.error('Erro em /api/v1/providers/health:', error);
     res.status(500).json({ ok: false, apiVersion: KASH_API_VERSION, error: 'Falha ao consultar saúde dos provedores.' });
+  }
+});
+
+kashPlatformRouter.get('/kash-model', async (_req: AuthRequest, res) => {
+  try {
+    const snapshot = getKashModelStatusSnapshot();
+    res.json({
+      ok: true,
+      apiVersion: KASH_API_VERSION,
+      kashModel: snapshot,
+    });
+  } catch (error) {
+    console.error('Erro em /api/v1/kash-model:', error);
+    res.status(500).json({ ok: false, apiVersion: KASH_API_VERSION, error: 'Falha ao consultar status do KASH Model.' });
+  }
+});
+
+kashPlatformRouter.post('/kash-model/probe', async (_req: AuthRequest, res) => {
+  try {
+    await probeKashModelHealth(true);
+    const snapshot = getKashModelStatusSnapshot();
+    res.json({
+      ok: true,
+      apiVersion: KASH_API_VERSION,
+      kashModel: snapshot,
+    });
+  } catch (error) {
+    console.error('Erro em /api/v1/kash-model/probe:', error);
+    res.status(500).json({ ok: false, apiVersion: KASH_API_VERSION, error: 'Falha ao testar conexão com o KASH Model.' });
   }
 });
 

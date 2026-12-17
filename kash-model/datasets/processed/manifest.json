@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "seed": 42,
+  "val_ratio": 0.15,
+  "hf_augment_requested": 0,
+  "counts": {
+    "train": 50,
+    "val": 10,
+    "eval_benchmark": 16
+  },
+  "train_by_category": {
+    "coding": 10,
+    "reasoning": 10,
+    "instructions": 10,
+    "identity_kash": 10,
+    "conversation": 10
+  },
+  "val_by_category": {
+    "conversation": 2,
+    "coding": 2,
+    "reasoning": 2,
+    "identity_kash": 2,
+    "instructions": 2
+  },
+  "eval_by_dimension": {
+    "conversation": 2,
+    "reasoning": 3,
+    "coding": 3,
+    "context": 2,
+    "instruction_following": 2,
+    "consistency": 2,
+    "tool_use": 2
+  },
+  "leakage_overlap_count": 0,
+  "checksums_sha256": {
+    "train.jsonl": "b0ba67baace35d4f6e8739f095937425c33b623d815bce4dd160d946824615a6",
+    "val.jsonl": "753229645c0b30d3702995eaf965d0b8edac72f951c8810d17d165349d9ec220",
+    "eval_benchmark.jsonl": "93f4a0e834af5f708e3d1010ae286f48177dd6f0ed6381ea4535eeddf1864524"
+  }
+}

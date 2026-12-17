@@ -1,0 +1,13 @@
+# Dependências open-source gratuitas para treinamento QLoRA em Google Colab / Kaggle
+# Compatível com Qwen/Qwen3-4B (Qwen3ForCausalLM exige transformers >= 4.51.0)
+torch>=2.4.0
+transformers>=4.51.0
+peft>=0.14.0
+bitsandbytes>=0.45.0
+trl>=0.15.0
+datasets>=3.2.0
+accelerate>=1.3.0
+huggingface_hub>=0.28.0
+safetensors>=0.5.0
+sentencepiece>=0.2.0
+scipy>=1.13.0

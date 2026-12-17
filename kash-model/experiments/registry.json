@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "model_family": "KASH Model",
+  "base_model": "Qwen/Qwen3-4B",
+  "active_version": null,
+  "baseline_reference": {
+    "id": "baseline-qwen3-4b-unadapted",
+    "version": "base-0.0.0",
+    "repo_id": "Qwen/Qwen3-4B",
+    "status": "registered_not_yet_evaluated",
+    "notes": "Baseline de referência para comparação antes e depois do fine-tuning na Fase 7."
+  },
+  "runs": []
+}
