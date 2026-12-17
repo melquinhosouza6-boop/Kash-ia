@@ -149,7 +149,7 @@ python3 kash-model/experiments/version_manager.py promote \
 ```bash
 python3 kash-model/training/serve_openai_compat.py \
   --adapter-dir kash-model/artifacts/kash-model-v0.1.0 \
-  --model-version kash-model-v0.1.0 \
+  --version kash-model-v0.1.0 \
   --host 0.0.0.0 \
   --port 8000
 ```

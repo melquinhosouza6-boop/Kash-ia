@@ -88,7 +88,7 @@ Como servidores web gratuitos (ou containers CPU-only) não executam fine-tuning
      ```bash
      python3 kash-model/training/serve_openai_compat.py \
        --adapter-dir kash-model/artifacts/kash-model-v0.1.0 \
-       --model-version kash-model-v0.1.0 \
+       --version kash-model-v0.1.0 \
        --host 0.0.0.0 --port 8000
      ```
    - Configure `KASH_MODEL_ENDPOINT` na KASH Platform e teste via `POST /api/v1/kash-model/probe`. Se o host gratuito hibernar ou cair, a plataforma detecta `hibernating`/`offline` automaticamente e faz fallback seguro para o próximo provedor disponível configurado.
