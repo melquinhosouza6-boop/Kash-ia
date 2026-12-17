@@ -1,0 +1,6 @@
+{
+  "name": "KASH IA",
+  "description": "Assistente de Inteligência Artificial moderno, multiplataforma e otimizado para Android com Google Gemini, memória persistente, pesquisa na internet, análise multimodal, voz e criação de arquivos.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

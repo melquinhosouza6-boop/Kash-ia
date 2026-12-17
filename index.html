@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>KASH IA — Assistente de Inteligência Artificial</title>
+    <meta name="description" content="Assistente de Inteligência Artificial moderno, multiplataforma e otimizado para Android com Google Gemini, memória persistente, pesquisa na internet, análise multimodal, voz e criação de arquivos." />
+    <meta property="og:title" content="KASH IA — Assistente de Inteligência Artificial" />
+    <meta property="og:description" content="Assistente de IA avançado com Gemini Flash, memória inteligente, pesquisa em tempo real, voz e área de trabalho para criação de projetos." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#06070a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="KASH IA" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/webp" href="/assets/aistudio/kash_imagem_mx6phbrz_1.png_f10b1a0b.webp" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      html, body {
+        background-color: #06070a;
+        color: #f1f5f9;
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+      }
+      @keyframes kashBootSpin {
+        to { transform: rotate(360deg); }
+      }
+      .kash-boot-shell {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: radial-gradient(circle at 50% 35%, rgba(59, 130, 246, 0.12), transparent 55%), #06070a;
+        color: #cbd5e1;
+        font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        padding: 24px;
+        text-align: center;
+      }
+      .kash-boot-badge {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #2563eb, #6366f1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 20px;
+        color: #ffffff;
+        box-shadow: 0 16px 36px -10px rgba(37, 99, 235, 0.55);
+      }
+      .kash-boot-spinner {
+        width: 22px;
+        height: 22px;
+        border: 2.5px solid rgba(255, 255, 255, 0.14);
+        border-top-color: #60a5fa;
+        border-radius: 50%;
+        animation: kashBootSpin 0.75s linear infinite;
+      }
+      .kash-boot-retry {
+        display: none;
+        margin-top: 6px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.08);
+        color: #f8fafc;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body class="bg-[#06070a] text-slate-100 antialiased selection:bg-blue-500/30 selection:text-white">
+    <div id="root">
+      <div class="kash-boot-shell" id="kash-boot-shell">
+        <img
+          src="/assets/aistudio/kash_imagem_mx6phbrz_1.png_f10b1a0b.webp"
+          alt="KASH IA"
+          class="kash-boot-badge"
+          style="object-fit:cover;background:#000000;border:1px solid rgba(255,255,255,0.14);"
+        />
+        <div class="kash-boot-spinner"></div>
+        <p id="kash-boot-label" style="margin:0;font-size:13px;color:#94a3b8;">Iniciando KASH IA...</p>
+        <button id="kash-boot-retry" class="kash-boot-retry" type="button" onclick="window.__kashHardReload ? window.__kashHardReload() : window.location.reload()">
+          Recarregar aplicativo
+        </button>
+      </div>
+    </div>
+    <script>
+      window.__kashBootMounted = false;
+      window.__kashHardReload = async function () {
+        try {
+          if ('serviceWorker' in navigator) {
+            var regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(function (r) { return r.unregister(); }));
+          }
+          if ('caches' in window) {
+            var keys = await caches.keys();
+            await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          }
+        } catch (_e) {}
+        window.location.reload();
+      };
+      setTimeout(function () {
+        if (!window.__kashBootMounted) {
+          var lbl = document.getElementById('kash-boot-label');
+          var btn = document.getElementById('kash-boot-retry');
+          if (lbl) lbl.textContent = 'O carregamento demorou mais que o esperado.';
+          if (btn) btn.style.display = 'inline-flex';
+        }
+      }, 9000);
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#06070a"/>
+  <defs>
+    <linearGradient id="kashGrad" x1="112" y1="96" x2="400" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="55%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="kashInner" x1="160" y1="144" x2="352" y2="368" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93c5fd"/>
+      <stop offset="100%" stop-color="#c4b5fd"/>
+    </linearGradient>
+  </defs>
+  <polygon points="256,84 404,170 404,342 256,428 108,342 108,170" stroke="url(#kashGrad)" stroke-width="14" fill="#0e1017"/>
+  <polygon points="256,138 358,197 358,315 256,374 154,315 154,197" stroke="url(#kashInner)" stroke-width="6" fill="url(#kashGrad)" fill-opacity="0.22"/>
+  <path d="M214 196V316M214 256L298 196M248 232L302 316" stroke="#f8fafc" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
